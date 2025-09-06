@@ -19,7 +19,7 @@ type data struct {
 	Cache cacheContent `yaml:"cache"`
 }
 
-type cacheContent map[string]map[string]any
+type cacheContent map[string]any
 
 type cacheFiler interface {
 	file() (string, error)
@@ -35,22 +35,22 @@ func (c userCacheFile) file() (string, error) {
 	return path.Join(userCacheDir, cachePath), nil
 }
 
-func Get[T any](namespace, name string) (T, bool) {
-	res, ok, err := get[T](defaultCacheFiler, namespace, name)
+func Get[T any](key string) (T, bool) {
+	res, ok, err := get[T](defaultCacheFiler, key)
 	if err != nil {
-		log.Warnf("Failed to get %s/%s: %v", namespace, name, err)
+		log.Warnf("Failed to get %s: %v", key, err)
 	}
 	return res, ok
 }
 
-func Set[T any](namespace, name string, value T) {
-	err := set(defaultCacheFiler, namespace, name, value)
+func Set[T any](key string, value T) {
+	err := set(defaultCacheFiler, key, value)
 	if err != nil {
-		log.Warnf("Failed to set %s/%s: %v", namespace, name, err)
+		log.Warnf("Failed to set %s: %v", key, err)
 	}
 }
 
-func get[T any](c cacheFiler, namespace, name string) (T, bool, error) {
+func get[T any](c cacheFiler, key string) (T, bool, error) {
 	var zero T
 	fileName, err := c.file()
 	if err != nil {
@@ -64,11 +64,7 @@ func get[T any](c cacheFiler, namespace, name string) (T, bool, error) {
 		return zero, false, nil
 	}
 
-	namespacedContent, ok := data[namespace]
-	if !ok {
-		return zero, false, nil
-	}
-	res, ok := namespacedContent[name]
+	res, ok := data[key]
 	if !ok {
 		return zero, false, nil
 	}
@@ -86,7 +82,7 @@ func get[T any](c cacheFiler, namespace, name string) (T, bool, error) {
 	return resAsT, ok, nil
 }
 
-func set[T any](c cacheFiler, namespace, name string, value T) error {
+func set[T any](c cacheFiler, key string, value T) error {
 	fileName, err := c.file()
 	if err != nil {
 		return err
@@ -96,12 +92,10 @@ func set[T any](c cacheFiler, namespace, name string, value T) error {
 		return err
 	}
 	if data == nil {
-		data = make(map[string]map[string]any)
+		data = make(map[string]any)
 	}
-	if _, ok := data[namespace]; !ok {
-		data[namespace] = make(map[string]any)
-	}
-	data[namespace][name] = value
+
+	data[key] = value
 	return setCacheFileContent(fileName, data)
 }
 
