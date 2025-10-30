@@ -7,54 +7,71 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-type mockCacheFiler struct {
-	filename string
+type mockDirFinder struct {
+	dir string
 }
 
-func (m mockCacheFiler) file() (string, error) {
-	return m.filename, nil
+func (m mockDirFinder) cacheDir() (string, error) {
+	return m.dir, nil
 }
 
 func TestCache(t *testing.T) {
 
-	cacheFile, err := os.CreateTemp("", "cache-test")
+	cacheDir, err := os.MkdirTemp("", "cache-test")
 	assert.NoError(t, err)
-	testCacheFiler := &mockCacheFiler{
-		filename: cacheFile.Name(),
+	testDirFinder := &mockDirFinder{
+		dir: cacheDir,
 	}
 	defer func() {
-		os.Remove(cacheFile.Name())
+		os.RemoveAll(cacheDir)
 	}()
 
-	err = set(testCacheFiler, "some-int", 7)
+	err = set(testDirFinder, "some-int", 7)
 	assert.NoError(t, err)
 
-	res, ok, err := get[int](testCacheFiler, "unset-int")
+	res, ok, err := get[int](testDirFinder, "unset-int")
 	assert.NoError(t, err)
 	assert.False(t, ok)
 	assert.Equal(t, 0, res)
 
-	res, ok, err = get[int](testCacheFiler, "some-int")
+	res, ok, err = get[int](testDirFinder, "some-int")
 	assert.NoError(t, err)
 	assert.True(t, ok)
 	assert.Equal(t, 7, res)
 
-	err = set(testCacheFiler, "some-string", "a string")
+	err = set(testDirFinder, "some-string", "a string")
 	assert.NoError(t, err)
 
-	resString, ok, err := get[string](testCacheFiler, "unset-string")
+	resString, ok, err := get[string](testDirFinder, "unset-string")
 	assert.NoError(t, err)
 	assert.False(t, ok)
 	assert.Equal(t, "", resString)
 
-	resString, ok, err = get[string](testCacheFiler, "some-string")
+	resString, ok, err = get[string](testDirFinder, "some-string")
 	assert.NoError(t, err)
 	assert.True(t, ok)
 	assert.Equal(t, "a string", resString)
 
-	res, ok, err = get[int](testCacheFiler, "some-string")
+	res, ok, err = get[int](testDirFinder, "some-string")
 	assert.Error(t, err)
 	assert.False(t, ok)
 	assert.Equal(t, 0, res)
+
+	type complicatedType map[string][]string
+
+	var complicatedTypeValue complicatedType = map[string][]string{
+		"foo": {
+			"hello",
+			"goodbye",
+		},
+	}
+
+	err = set(testDirFinder, "some-complicated", complicatedTypeValue)
+	assert.NoError(t, err)
+
+	resComplicated, ok, err := get[complicatedType](testDirFinder, "some-complicated")
+	assert.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, complicatedTypeValue, resComplicated)
 
 }
