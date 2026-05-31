@@ -6,31 +6,34 @@ import (
 	"math/bits"
 )
 
+var smallPrimes = []uint64{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31}
+
 // isPrime returns true if n is prime (deterministic for all 64-bit ints).
-func IsPrime(n int64) bool {
+func IsPrime(n uint64) bool {
 	if n < 2 {
 		return false
 	}
-	u := uint64(n)
 
 	// Small primes trial division
-	smallPrimes := []uint64{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31}
 	for _, p := range smallPrimes {
-		if u == p {
+		if n == p {
 			return true
 		}
-		if u%p == 0 {
+		if n%p == 0 {
 			return false
 		}
 	}
 
-	return millerRabin64(u)
+	return millerRabin64(n)
 }
 
 // -------- Miller–Rabin for 64-bit --------
 
 // Deterministic bases for n < 2^64
-var mrBases = []uint64{2, 3, 5, 7, 11, 13, 17}
+var mrBases = []uint64{
+	2, 3, 5, 7, 11, 13,
+	17, 19, 23, 29, 31, 37,
+}
 
 func millerRabin64(n uint64) bool {
 	// write n-1 = d*2^s

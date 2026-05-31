@@ -2,56 +2,170 @@ package main
 
 import (
 	"fmt"
-	"iter"
 
 	"github.com/lukemassa/euler/internal/prime"
 )
 
-func FivePrimes() iter.Seq[[5]int64] {
+const listSize = 5
 
-	var primes []int64
-	primeChan := make(chan int64)
-	done := make(chan struct{})
-	go func() {
-		for p := range prime.Primes() {
-			select {
-			case <-done:
-				close(primeChan)
-				return
-			case primeChan <- p:
+var powersOfTen = []int{
+	1,
+	10,
+	100,
+	1000,
+	10000,
+	100000,
+	1000000,
+	10000000,
+}
+
+func checkAll(nums [listSize]uint64) bool {
+	digits := [listSize]int{}
+	for i := range listSize {
+		digits[i] = numDigits(nums[i])
+	}
+	for i := range listSize {
+		for j := i + 1; j < listSize; j++ {
+			if !checkOnePair(nums[i], digits[i], nums[j], digits[j]) {
+				return false
 			}
 		}
-	}()
-	return func(yield func([5]int64) bool) {
-		var tup [5]int64
-		for sum := 0; ; sum++ {
-			// iterate all 5-tuples that sum to `sum`
-			for a := 0; a <= sum; a++ {
-				for b := 0; b <= sum-a; b++ {
-					for c := 0; c <= sum-a-b; c++ {
-						for d := 0; d <= sum-a-b-c; d++ {
-							e := sum - a - b - c - d
-							maxIndex := max(a, b, c, d, e)
-							for maxIndex >= len(primes) {
-								nextPrime := <-primeChan
-								primes = append(primes, nextPrime)
-							}
-							//fmt.Printf("%+v\n", primes)
-							tup = [5]int64{primes[a], primes[b], primes[c], primes[d], primes[e]}
-							if !yield(tup) {
-								close(done)
-								return
-							}
+	}
+	return true
+}
+
+func numDigits(num uint64) int {
+	if num < 10 {
+		return 1
+	}
+	if num < 100 {
+		return 2
+	}
+	if num < 1_000 {
+		return 3
+	}
+	if num < 10_000 {
+		return 4
+	}
+	if num < 100_000 {
+		return 5
+	}
+	if num < 1_000_000 {
+		return 6
+	}
+	if num < 10_000_000 {
+		return 7
+	}
+	panic("TOO BIG")
+}
+
+func checkOnePair(num1 uint64, digits1 int, num2 uint64, digits2 int) bool {
+	//fmt.Println(num1, digits1, num2, combineOnePair(num1, digits1, num2), prime.IsPrime(combineOnePair(num1, digits1, num2)))
+	//fmt.Println(num2, digits2, num1, combineOnePair(num2, digits2, num1), prime.IsPrime(combineOnePair(num2, digits2, num1)))
+
+	if !prime.IsPrime(combineOnePair(num1, digits1, num2)) {
+		return false
+	}
+	return prime.IsPrime(combineOnePair(num2, digits2, num1))
+}
+
+func combineOnePair(num1 uint64, digits1 int, num2 uint64) uint64 {
+	return num2*uint64(powersOfTen[digits1]) + num1
+}
+
+func main() {
+	known := uint64(423841)
+	var primesSoFar []uint64
+	for e := range prime.Primes() {
+		primesSoFar = append(primesSoFar, e)
+		digitsE := numDigits(e)
+		if e > known {
+			break
+		}
+		for _, d := range primesSoFar {
+			digitsD := numDigits(d)
+			if d > e {
+				break
+			}
+
+			if !checkOnePair(e, digitsE, d, digitsD) {
+				continue
+			}
+			for _, c := range primesSoFar {
+				digitsC := numDigits(c)
+				if c > d {
+					break
+				}
+
+				if !checkOnePair(e, digitsE, c, digitsC) {
+					continue
+				}
+				if !checkOnePair(d, digitsD, c, digitsC) {
+					continue
+				}
+
+				for _, b := range primesSoFar {
+					if b > c {
+						break
+					}
+
+					digitsB := numDigits(b)
+					if !checkOnePair(e, digitsE, b, digitsB) {
+						continue
+					}
+					if !checkOnePair(d, digitsD, b, digitsB) {
+						continue
+					}
+					if !checkOnePair(b, digitsB, c, digitsC) {
+						continue
+					}
+					for _, a := range primesSoFar {
+						if a > b {
+							break
+						}
+						sum := a + b + c + d + e
+						if sum > known {
+							break
+						}
+						fmt.Println(a, b, c, d, e)
+						if checkAll([listSize]uint64{e, d, c, b, a}) {
+							fmt.Println(sum)
+							return
 						}
 					}
 				}
 			}
 		}
-	}
-}
-
-func main() {
-	for i := range FivePrimes() {
-		fmt.Printf("%v\n", i)
+		/*
+			for _, c := range primesSoFar {
+				digitsC := numDigits(c)
+				if !checkOnePair(a, 1, c, digitsC) {
+					continue
+				}
+				if !checkOnePair(b, 1, c, digitsC) {
+					continue
+				}
+				if !checkOnePair(c, digitsC, e, digitsE) {
+					continue
+				}
+				for _, d := range primesSoFar {
+					if c > d {
+						continue
+					}
+					digitsD := numDigits(d)
+					if !checkOnePair(a, 1, d, digitsD) {
+						continue
+					}
+					if !checkOnePair(b, 1, d, digitsD) {
+						continue
+					}
+					fmt.Println(a, b, c, d, e)
+					if checkAll([listSize]uint64{e, d, c, b, a}) {
+						fmt.Println(a + b + c + d + e)
+						return
+					}
+				}
+			}
+		*/
 	}
 }
