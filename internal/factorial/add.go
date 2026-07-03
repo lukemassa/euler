@@ -1,9 +1,9 @@
 package factorial
 
-func NumTrailingZeros(x uint64) int
+func NumTrailingZeros_NaiveAssembly(x uint64) uint64
 
 //go:noinline
-func NumTrailingZeros2(x uint64) uint64 {
+func NumTrailingZeros_NaiveGo(x uint64) uint64 {
 	count := uint64(0)
 	for x > 0 {
 		x /= 5
@@ -11,3 +11,5 @@ func NumTrailingZeros2(x uint64) uint64 {
 	}
 	return count
 }
+
+func NumTrailingZeros_SmartAssembly(x uint64) uint64
